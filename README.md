@@ -2,21 +2,14 @@
   <img src="icons/icon128.png" width="144" height="144" alt="摸鱼小说">
 </p>
 
-<h1 align="center">摸鱼小说</h1>
-<p align="center">FishCatchNovels</p>
-
----
+<h1 align="center">FishCatchNovels</h1>
 
 <p align="center">
-  <b>这是一个把 TXT / EPUB 小说藏进浏览器右边缘的 Chrome 扩展</b>
+  <b>把 TXT / EPUB 小说藏进浏览器右边缘的 Chrome 扩展</b>
 </p>
 
 <p align="center">
-  <b>让你在上班、上课等场合也能低调地继续追更</b>
-</p>
-
-<p align="center">
-  纯前端 · 无构建 · 不联网 · 数据只留本机
+  <b>在上班等恶劣环境下专心摸鱼</b>
 </p>
 
 ---

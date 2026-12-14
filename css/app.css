@@ -1,0 +1,871 @@
+/* 摸鱼小说 · 样式 */
+
+:root {
+  --panel-alpha: 1;
+  --text-alpha: 1;
+  --font-size: 18px;
+  --line-height: 1.9;
+  --page-pad: 22px;
+
+  --bg-rgb: 255 255 255;
+  --surface: #ffffff;
+  --fg-rgb: 35 38 43;
+  --fg: rgb(var(--fg-rgb));
+  --muted-rgb: 125 130 139;
+  --muted: rgb(var(--muted-rgb));
+  --border: rgba(15, 20, 30, 0.09);
+  --hover: rgba(15, 20, 30, 0.045);
+  --chip: rgba(15, 20, 30, 0.055);
+  --accent: #2a6fdb;
+  --cover: #f1f3f6;
+  --danger: #c0392b;
+  --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  --bg-rgb: 22 23 25;
+  --surface: #17181a;
+  --fg-rgb: 207 210 214;
+  --muted-rgb: 131 135 142;
+  --border: rgba(255, 255, 255, 0.075);
+  --hover: rgba(255, 255, 255, 0.055);
+  --chip: rgba(255, 255, 255, 0.075);
+  --accent: #7fa8f5;
+  --cover: #232528;
+  --danger: #e06c5f;
+}
+
+:root[data-theme="sepia"] {
+  --bg-rgb: 246 240 228;
+  --surface: #f6f0e4;
+  --fg-rgb: 67 57 42;
+  --muted-rgb: 139 125 102;
+  --border: rgba(90, 70, 40, 0.16);
+  --hover: rgba(90, 70, 40, 0.06);
+  --chip: rgba(90, 70, 40, 0.09);
+  --accent: #8a6a3b;
+  --cover: #ece2ce;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+/* 根元素必须保持透明，否则浮层里会残留一块白底 */
+html {
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-stack);
+  font-size: 13px;
+  color: var(--fg);
+  background: rgb(var(--bg-rgb) / var(--panel-alpha));
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 透明档位：把 UA/主题可能填的底色一并压掉，深色页面上也要真的透出网页 */
+:root[data-panel-bg="transparent"] {
+  background: transparent !important;
+}
+
+:root[data-panel-bg="transparent"] body,
+:root[data-panel-bg="transparent"] .topbar,
+:root[data-panel-bg="transparent"] .reader-bar,
+:root[data-panel-bg="transparent"] .shelf-actions {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--muted-rgb));
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+}
+
+body.peek .app {
+  box-shadow: -10px 0 28px rgba(0, 0, 0, 0.18);
+  border-left: 1px solid var(--border);
+}
+
+/* ---------------- 顶栏 ---------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  height: 46px;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+  background: rgb(var(--bg-rgb) / var(--panel-alpha));
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.top-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--fg);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.btn.primary:hover {
+  filter: brightness(1.06);
+}
+
+.btn.wide {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.btn.danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+/* ---------------- 视图 ---------------- */
+
+.view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------------- 书架 ---------------- */
+
+#view-shelf {
+  overflow-y: auto;
+  display: block;
+}
+
+.shelf-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgb(var(--bg-rgb) / var(--panel-alpha));
+}
+
+.shelf-actions .hint {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-list {
+  padding: 0 4px 20px;
+}
+
+.book-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  outline: none;
+}
+
+.book-card:hover,
+.book-card:focus-visible {
+  background: var(--hover);
+}
+
+.book-cover {
+  width: 44px;
+  height: 60px;
+  flex: none;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--cover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--muted);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.book-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.book-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.book-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-progress {
+  font-size: 11px;
+  color: var(--accent);
+  margin-top: 3px;
+}
+
+.book-del {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.book-card:hover .book-del,
+.book-del:focus-visible,
+.book-del.confirm {
+  opacity: 1;
+}
+
+.book-del.confirm {
+  width: auto;
+  padding: 0 8px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.book-del:hover {
+  background: var(--hover);
+}
+
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.empty-icon {
+  font-size: 30px;
+  margin-bottom: 8px;
+  opacity: 0.55;
+}
+
+.empty .muted {
+  color: var(--muted);
+  opacity: 0.75;
+  font-size: 11px;
+}
+
+/* ---------------- 阅读区 ---------------- */
+
+#view-reader {
+  overflow: hidden;
+  /* 文字透明度只作用于透明背景的阅读区，顶栏 / 设置 / 目录保持不透明 */
+  --fg: rgb(var(--fg-rgb) / var(--text-alpha));
+  --muted: rgb(var(--muted-rgb) / var(--text-alpha));
+  /* 关键：正文/EPUB 标题没有自己的 color，会继承 body 已计算好的不透明色，
+     这里显式给阅读区一个带 alpha 的 color，变量覆盖才能生效 */
+  color: var(--fg);
+}
+
+.reader {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px var(--page-pad) 48px;
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+  /* 关掉浏览器自带的滚动锚定：它会在图片/字号变化时偷偷改 scrollTop，
+     把刚才采到的阅读锚点冲掉。位置由 app 按锚点自己校正 */
+  overflow-anchor: none;
+}
+
+.chapter {
+  max-width: 720px;
+  margin: 0 auto;
+  word-break: break-word;
+}
+
+.chapter-title {
+  font-size: 1.05em;
+  font-weight: 600;
+  margin: 4px 0 1.1em;
+  color: var(--fg);
+  letter-spacing: 0.3px;
+}
+
+.chapter p {
+  margin: 0 0 0.95em;
+  text-indent: 2em;
+}
+
+.chapter-html p {
+  text-indent: 2em;
+}
+
+.chapter-html h1,
+.chapter-html h2,
+.chapter-html h3,
+.chapter-html h4,
+.chapter-html h5,
+.chapter-html h6 {
+  text-indent: 0;
+  margin: 1.2em 0 0.7em;
+  line-height: 1.5;
+}
+
+.chapter-html h1 {
+  font-size: 1.25em;
+}
+
+.chapter-html h2 {
+  font-size: 1.15em;
+}
+
+.chapter-html blockquote {
+  margin: 0.8em 0;
+  padding-left: 0.9em;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.chapter-html ul,
+.chapter-html ol {
+  padding-left: 1.6em;
+}
+
+.chapter-html img,
+.chapter-html .novel-img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 14px auto;
+  border-radius: 4px;
+}
+
+.chapter-html hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.4em 0;
+}
+
+.chapter-html table {
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.chapter-html td,
+.chapter-html th {
+  border: 1px solid var(--border);
+  padding: 4px 6px;
+}
+
+.chapter-end {
+  max-width: 720px;
+  margin: 26px auto 10px;
+  text-align: center;
+}
+
+.reader-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  background: rgb(var(--bg-rgb) / var(--panel-alpha));
+}
+
+.bar-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.bar-btn:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.bar-info {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------- 抽屉（目录 / 设置） ---------------- */
+
+.mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.22);
+  z-index: 15;
+  animation: fade-in 0.16s ease;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--bg-rgb) / 0.98);
+  animation: slide-in 0.18s ease;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sheet-head {
+  flex: none;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px 40px;
+}
+
+.chapter-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0 24px;
+}
+
+.chapter-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  padding: 10px 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s;
+}
+
+.chapter-row:hover {
+  background: var(--hover);
+}
+
+.chapter-row.active {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--chip);
+}
+
+/* ---------------- 设置控件 ---------------- */
+
+.group {
+  padding: 12px 0 6px;
+}
+
+.group + .group {
+  border-top: 1px solid var(--border);
+}
+
+.group-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.6px;
+  margin-bottom: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 12.5px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row label {
+  flex: none;
+}
+
+/* 滑块行用三列网格：标签 / 轨道 / 数值，三列左边缘一致、垂直居中 */
+.row:has(input[type="range"]) {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 48px;
+  column-gap: 10px;
+}
+
+.row:has(input[type="range"]) label {
+  width: auto;
+  white-space: nowrap;
+}
+
+.row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  accent-color: var(--accent);
+  height: 18px;
+}
+
+.row .val {
+  flex: none;
+  width: auto;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 文字透明度实时预览：无背景，避免预览块底色干扰判断 */
+.text-preview {
+  --fg: rgb(var(--fg-rgb) / var(--text-alpha));
+  --muted: rgb(var(--muted-rgb) / var(--text-alpha));
+  margin: 2px 0 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+}
+
+.text-preview-title {
+  font-size: 1.05em;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--fg);
+}
+
+.text-preview p {
+  margin: 0;
+  text-indent: 2em;
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--chip);
+  border-radius: 8px;
+}
+
+.segmented button {
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.segmented button.active {
+  background: rgb(var(--bg-rgb) / 0.95);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.segmented button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.note.warn {
+  color: var(--accent);
+}
+
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex: none;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: var(--chip);
+  border: 1px solid var(--border);
+  transition: background 0.18s;
+  pointer-events: none;
+}
+
+.switch span::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(var(--muted-rgb));
+  top: 2px;
+  left: 2px;
+  transition: transform 0.18s, background 0.18s;
+}
+
+.switch input:checked + span {
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.switch input:checked + span::after {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+.note {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 10px 0 4px;
+}
+
+/* ---------------- 提示 ---------------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: rgba(28, 30, 34, 0.92);
+  color: #f2f3f5;
+  font-size: 12px;
+  line-height: 1.5;
+  z-index: 60;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  animation: fade-in 0.16s ease;
+}
+
+.progress-toast {
+  position: fixed;
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: rgba(28, 30, 34, 0.9);
+  color: #f2f3f5;
+  font-size: 11.5px;
+  z-index: 55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 浮层左边缘的拖拽调宽手柄 */
+.peek-grip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: 12;
+  cursor: ew-resize;
+  background: transparent;
+  touch-action: none;
+}
+
+.peek-grip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 46px;
+  transform: translateY(-50%);
+  border-radius: 0 3px 3px 0;
+  background: var(--border);
+  opacity: 0.9;
+  transition: background 0.15s;
+}
+
+.peek-grip:hover::after {
+  background: rgb(var(--muted-rgb));
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>摸鱼小说</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-back" title="返回书架" aria-label="返回书架" hidden>‹</button>
+      <div class="titles">
+        <div class="top-title" id="top-title">书架</div>
+        <div class="top-sub" id="top-sub"></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-toc" title="目录" aria-label="目录" hidden>☰</button>
+        <button class="icon-btn" id="btn-settings" title="设置" aria-label="设置">⚙</button>
+        <button class="icon-btn" id="btn-collapse" title="收起到网页边缘" aria-label="收起" hidden>»</button>
+        <button class="icon-btn" id="btn-close" title="关闭（Esc）" aria-label="关闭">✕</button>
+      </div>
+    </header>
+
+    <section class="view" id="view-shelf">
+      <div class="shelf-actions">
+        <button class="btn primary" id="btn-import">＋ 导入小说</button>
+        <span class="hint">TXT / EPUB · 可多选</span>
+        <input type="file" id="file-input" accept=".txt,.epub,text/plain,application/epub+zip" multiple hidden>
+      </div>
+
+      <div class="book-list" id="book-list"></div>
+
+      <div class="empty" id="shelf-empty" hidden>
+        <div class="empty-icon">📖</div>
+        <p>书架还是空的</p>
+        <p class="muted">点「导入小说」选择 .txt 或 .epub 文件<br>数据只保存在本机，不会上传</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-reader" hidden>
+      <div class="reader" id="reader">
+        <article class="chapter" id="chapter-body"></article>
+        <div class="chapter-end">
+          <button class="btn" id="btn-next-at-end">下一章 ›</button>
+        </div>
+      </div>
+      <footer class="reader-bar">
+        <button class="bar-btn" id="btn-prev">‹ 上一章</button>
+        <span class="bar-info" id="reader-info"></span>
+        <button class="bar-btn" id="btn-next">下一章 ›</button>
+      </footer>
+    </section>
+
+    <div class="mask" id="mask" hidden></div>
+
+    <aside class="sheet" id="sheet-toc" hidden>
+      <div class="sheet-head">
+        <span>目录</span>
+        <button class="icon-btn" data-close-sheet title="关闭">✕</button>
+      </div>
+      <div class="chapter-list" id="chapter-list"></div>
+    </aside>
+
+    <aside class="sheet" id="sheet-settings" hidden>
+      <div class="sheet-head">
+        <span>设置</span>
+        <button class="icon-btn" data-close-sheet title="关闭">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="group">
+          <div class="group-title">打开方式</div>
+          <div class="row">
+            <span>显示方式</span>
+            <div class="segmented" data-setting="mode">
+              <button type="button" data-value="overlay">网页浮窗</button>
+              <button type="button" data-value="panel">Chrome 侧边栏</button>
+            </div>
+          </div>
+          <div class="row">
+            <span>触发方式</span>
+            <div class="segmented" data-setting="openmode">
+              <button type="button" data-value="shortcut">快捷键</button>
+              <button type="button" data-value="hover">鼠标悬停</button>
+            </div>
+          </div>
+          <p class="note warn" id="hover-disabled-note" hidden>侧边栏不支持鼠标悬停触发，已自动切换为快捷键。</p>
+          <p class="note">
+            显示方式和触发方式各自互斥；悬停只在网页浮窗下有效。快捷键默认不占用按键，需自行设置。
+          </p>
+          <div class="row">
+            <label for="set-width">浮层宽度</label>
+            <input type="range" id="set-width" min="300" max="720" step="10">
+            <span class="val" id="val-width"></span>
+          </div>
+          <p class="note">浮层可拖左边框调宽、能透出网页；侧边栏是并排独立视图，透不出网页。</p>
+        </div>
+
+        <div class="group">
+          <div class="group-title">外观</div>
+          <div class="row">
+            <span>主题</span>
+            <div class="segmented" data-setting="theme">
+              <button type="button" data-value="auto">跟随</button>
+              <button type="button" data-value="light">亮色</button>
+              <button type="button" data-value="sepia">米色</button>
+              <button type="button" data-value="dark">暗色</button>
+            </div>
+          </div>
+          <div class="row">
+            <label for="set-fontsize">字号</label>
+            <input type="range" id="set-fontsize" min="14" max="30" step="1">
+            <span class="val" id="val-fontsize"></span>
+          </div>
+          <div class="row">
+            <label for="set-lineheight">行距</label>
+            <input type="range" id="set-lineheight" min="1.3" max="2.4" step="0.1">
+            <span class="val" id="val-lineheight"></span>
+          </div>
+          <div class="row">
+            <label for="set-padding">页边距</label>
+            <input type="range" id="set-padding" min="8" max="48" step="2">
+            <span class="val" id="val-padding"></span>
+          </div>
+          <div class="row">
+            <span>面板背景</span>
+            <div class="segmented" data-setting="panelbg">
+              <button type="button" data-value="opaque">不透明</button>
+              <button type="button" data-value="transparent">透明</button>
+            </div>
+          </div>
+          <div class="row">
+            <label for="set-text-opacity">文字透明度</label>
+            <input type="range" id="set-text-opacity" min="20" max="100" step="5">
+            <span class="val" id="val-text-opacity"></span>
+          </div>
+          <div class="text-preview" aria-hidden="true">
+            <div class="text-preview-title">示例标题：摸鱼小说</div>
+            <p>拖动上面的滑块，这段示例文字会实时变淡或变浓，用来判断透明背景下的可读性。正文示例 Aa 123。</p>
+          </div>
+          <p class="note">「透明」只去掉浮层底色；文字透明度只影响阅读区，设置和目录不受影响。</p>
+        </div>
+
+        <div class="group">
+          <div class="group-title">悬停参数（仅悬停模式）</div>
+          <div class="row">
+            <label for="set-trigger">触发区域宽度</label>
+            <input type="range" id="set-trigger" min="8" max="80" step="2">
+            <span class="val" id="val-trigger"></span>
+          </div>
+          <div class="row">
+            <label for="set-hide">隐藏延迟</label>
+            <input type="range" id="set-hide" min="0" max="2000" step="100">
+            <span class="val" id="val-hide"></span>
+          </div>
+          <div class="row">
+            <span>鼠标光球效果</span>
+            <label class="switch"><input type="checkbox" id="set-hover-effect"><span></span></label>
+          </div>
+          <p class="note">只在网页内容区域内生效；鼠标移到浏览器工具栏或标签栏上不会触发。</p>
+        </div>
+
+        <div class="group">
+          <div class="group-title">其他</div>
+          <button class="btn wide" id="btn-shortcuts" type="button">设置快捷键</button>
+          <p class="note" id="shortcut-status">未设置快捷键。点上方按钮到 chrome://extensions/shortcuts 设置。</p>
+          <p class="note">Esc 只在面板自身有焦点时关闭面板。</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast" hidden></div>
+    <div class="progress-toast" id="progress-toast" hidden></div>
+    <div class="peek-grip" id="peek-grip" hidden title="拖动调整宽度"></div>
+  </div>
+
+  <script src="js/zip.js"></script>
+  <script src="js/epub.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

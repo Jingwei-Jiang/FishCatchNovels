@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- 鱼尾 -->
+  <path d="M10 64 L32 42 L32 86 Z" fill="#cfe9fb" stroke="#33749c" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- 背鳍 -->
+  <path d="M48 36 Q58 22 72 36" fill="#cfe9fb" stroke="#33749c" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- 鱼身 -->
+  <ellipse cx="58" cy="62" rx="38" ry="27" fill="#d9eefc" stroke="#33749c" stroke-width="3.5"/>
+  <!-- 眼睛 -->
+  <circle cx="82" cy="52" r="4" fill="#25465c"/>
+  <!-- 嘴 -->
+  <path d="M92 68 q6 2 10 -2" fill="none" stroke="#33749c" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- 书 -->
+  <g transform="rotate(-10 94 88)">
+    <rect x="72" y="68" width="44" height="42" rx="3" fill="#a9743f" stroke="#6d4722" stroke-width="3.5"/>
+    <rect x="108" y="70" width="7" height="38" rx="2" fill="#f8ecd6" stroke="#6d4722" stroke-width="2.5"/>
+    <path d="M80 68 v42" stroke="#6d4722" stroke-width="3"/>
+  </g>
+  <!-- 捧着书的胸鳍 -->
+  <path d="M62 76 q16 4 20 18 q-18 0 -24 -10 z" fill="#bfe1f7" stroke="#33749c" stroke-width="3.2" stroke-linejoin="round"/>
+</svg>

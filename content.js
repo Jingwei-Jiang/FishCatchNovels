@@ -14,16 +14,22 @@
 'use strict';
 
 (function () {
-  if (window.top !== window) return; // 只处理顶层页面
-  // manifest 注入和 background 兜底注入可能命中同一个页面，避免双份浮层与监听
-  if (window.__novelPeekInjected) {
-    // SPA/局部渲染可能把节点摘掉，或 document 被重写：让已有实例把节点挂回去
-    if (typeof window.__novelPeekRecover === 'function') {
-      try { window.__novelPeekRecover(); } catch (e) { /* 忽略 */ }
+  if (!claimInstance()) return;
+
+  /** 顶层页面只初始化一次；重复注入时交给已有实例恢复节点，返回 false */
+  function claimInstance() {
+    if (window.top !== window) return false; // 只处理顶层页面
+    // manifest 注入和 background 兜底注入可能命中同一个页面，避免双份浮层与监听
+    if (window.__novelPeekInjected) {
+      // SPA/局部渲染可能把节点摘掉，或 document 被重写：让已有实例把节点挂回去
+      if (typeof window.__novelPeekRecover === 'function') {
+        try { window.__novelPeekRecover(); } catch (e) { /* 忽略 */ }
+      }
+      return false;
     }
-    return;
+    window.__novelPeekInjected = true;
+    return true;
   }
-  window.__novelPeekInjected = true;
 
   const DEFAULT_HOVER = { triggerWidth: 24, hideDelay: 600, width: 380, effect: true };
   const HOST_ID = 'novel-peek-host';
@@ -587,39 +593,48 @@
     lastMoveY = null;
   }
 
-  window.addEventListener('message', (e) => {
+  window.addEventListener('message', onFrameMessage);
+
+  function onFrameMessage(e) {
     const d = e.data;
     if (!d || d.source !== 'novel-frame') return;
     if (!frame || e.source !== frame.contentWindow) return; // 只接受自己 iframe 的消息
+    handleFrameEvent(d);
+  }
+
+  function handleFrameEvent(d) {
     switch (d.type) {
-      case 'peek-mouseenter':
-        clearTimeout(hideTimer);
-        hideTimer = null;
-        if (effectOn && orb) {
-          orbTargetAlpha = 0;
-          orbKick();
-        }
-        break;
-      case 'peek-mouseleave':
-        if (hoverOn) scheduleHide(hover.hideDelay);
-        break;
-      case 'peek-ready':
-        frameReady = true;
-        clearTimeout(loadTimer);
-        break;
-      case 'peek-close':
-        hide(true);
-        break;
-      case 'peek-collapse':
-        collapseToEdge();
-        break;
-      case 'peek-resize':
-        if (d.width) applyWidth(d.width);
-        break;
-      default:
-        break;
+      case 'peek-mouseenter': onFrameMouseEnter(); break;
+      case 'peek-mouseleave': onFrameMouseLeave(); break;
+      case 'peek-ready': onFrameReady(); break;
+      case 'peek-close': hide(true); break;
+      case 'peek-collapse': collapseToEdge(); break;
+      case 'peek-resize': onFrameResize(d.width); break;
+      default: break;
     }
-  });
+  }
+
+  function onFrameMouseEnter() {
+    clearTimeout(hideTimer);
+    hideTimer = null;
+    if (effectOn && orb) {
+      orbTargetAlpha = 0;
+      orbKick();
+    }
+  }
+
+  function onFrameMouseLeave() {
+    if (hoverOn) scheduleHide(hover.hideDelay);
+  }
+
+  function onFrameReady() {
+    frameReady = true;
+    clearTimeout(loadTimer);
+  }
+
+  function onFrameResize(width) {
+    if (width) applyWidth(width);
+  }
 
   /** 只在悬停真正生效时挂 mousemove；切到快捷键/侧边栏后一个监听都不留 */
   function syncHoverListener() {
@@ -641,33 +656,26 @@
   window.addEventListener('pageshow', onPossibleNav);
   bindDocumentHooks();
   // pushState/hash 导航没有原生事件：有浮层后低频查一下 URL，顺带兜底节点被摘掉
-  setInterval(() => {
+  setInterval(pollHostAttachment, 800);
+
+  function pollHostAttachment() {
     if (!host) return;
     if (location.href !== lastHref) onPossibleNav();
     else ensureHostAttached();
-  }, 800);
+  }
 
   /* ---------- 来自 background 的指令 ---------- */
 
-  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener(onRuntimeMessage);
+
+  function onRuntimeMessage(msg, sender, sendResponse) {
     if (!msg || typeof msg.type !== 'string') return;
     if (msg.type === 'toggle-peek') {
-      (async () => {
-        if (visible) {
-          hide(false);
-          sendResponse({ visible: false });
-          return;
-        }
-        await maybeShow(true);
-        sendResponse({ visible: visible });
-      })();
+      respondTogglePeek(sendResponse);
       return true;
     }
     if (msg.type === 'show-peek') {
-      (async () => {
-        await maybeShow(true);
-        sendResponse({ ok: visible, visible: visible });
-      })();
+      respondShowPeek(sendResponse);
       return true;
     }
     if (msg.type === 'hide-peek') {
@@ -680,17 +688,34 @@
       sendResponse({ visible: visible });
       return true;
     }
-  });
+  }
+
+  async function respondTogglePeek(sendResponse) {
+    if (visible) {
+      hide(false);
+      sendResponse({ visible: false });
+      return;
+    }
+    await maybeShow(true);
+    sendResponse({ visible: visible });
+  }
+
+  async function respondShowPeek(sendResponse) {
+    await maybeShow(true);
+    sendResponse({ ok: visible, visible: visible });
+  }
 
   /* ---------- 设置同步 ---------- */
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  chrome.storage.onChanged.addListener(onSettingsChanged);
+
+  function onSettingsChanged(changes, area) {
     if (area !== 'local' || !changes.settings) return;
     const wasHover = hoverOn;
     applySettings(changes.settings.newValue);
     // 只有从悬停模式切走时才收起，改字号等设置不该关掉正在看的浮层
     if (wasHover && !hoverOn) hide(true);
-  });
+  }
 
   function applySettings(settings) {
     const h = (settings && settings.hover) || DEFAULT_HOVER;

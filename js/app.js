@@ -148,19 +148,32 @@ async function loadSettings() {
   } catch (e) { /* 忽略 */ }
 }
 
-function mergeSettings(raw) {
-  const s = Object.assign({}, DEFAULT_SETTINGS, raw || {});
-  s.hover = Object.assign({}, DEFAULT_SETTINGS.hover, (raw && raw.hover) || {});
-  s.fontSize = clamp(Number(s.fontSize) || 18, 14, 30);
-  s.lineHeight = clamp(Number(s.lineHeight) || 1.9, 1.3, 2.4);
-  s.padding = clamp(Number(s.padding) || 22, 8, 48);
-  // 旧版是「不透明度」滑块，调低过就沿用成「透明」
+/** 数字项兜底 + 范围夹取：空值/NaN 用 fallback，再做 clamp */
+function clampNumber(value, fallback, min, max) {
+  return clamp(Number(value) || fallback, min, max);
+}
+
+/** 旧版是「不透明度」滑块，调低过就沿用成「透明」 */
+function migrateLegacyOpacity(s) {
   const legacyOpacity = Number(s.opacity);
   if (legacyOpacity > 0 && legacyOpacity < 100) s.transparent = true;
   s.transparent = !!s.transparent;
-  s.textOpacity = clamp(Number(s.textOpacity) || 100, 20, 100);
-  // 旧版是「边缘悬停」开关，迁移成互斥的悬停模式
-  if (raw && raw.hover && raw.hover.enabled) s.openMode = 'hover';
+}
+
+/** 旧版是「边缘悬停」开关，迁移成互斥的悬停模式 */
+function hasLegacyHoverEnabled(raw) {
+  return Boolean(raw && raw.hover && raw.hover.enabled);
+}
+
+function mergeSettings(raw) {
+  const s = Object.assign({}, DEFAULT_SETTINGS, raw || {});
+  s.hover = Object.assign({}, DEFAULT_SETTINGS.hover, (raw && raw.hover) || {});
+  s.fontSize = clampNumber(s.fontSize, 18, 14, 30);
+  s.lineHeight = clampNumber(s.lineHeight, 1.9, 1.3, 2.4);
+  s.padding = clampNumber(s.padding, 22, 8, 48);
+  migrateLegacyOpacity(s);
+  s.textOpacity = clampNumber(s.textOpacity, 100, 20, 100);
+  if (hasLegacyHoverEnabled(raw)) s.openMode = 'hover';
   s.openMode = s.openMode === 'hover' ? 'hover' : 'shortcut';
   s.mode = s.mode === 'panel' ? 'panel' : 'overlay';
   s.lastOverlayOpenMode = s.lastOverlayOpenMode === 'shortcut' ? 'shortcut' : 'hover';
@@ -563,7 +576,7 @@ async function importFile(file) {
 
   if (ext === 'txt') {
     const text = NovelZip.decodeText(new Uint8Array(buffer));
-    const parsed = parseTxtNovel(text, file.name);
+    const parsed = NovelTxt.parse(text, file.name);
     const book = {
       id,
       title: parsed.title,
@@ -604,61 +617,6 @@ async function importFile(file) {
   await NovelDB.putImages(id, parsed.images, (d, t) => showProgress('保存插图 ' + d + '/' + t));
   await NovelDB.putBook(book);
   return book;
-}
-
-/** TXT 解析：识别常见“第X章 / 序章 / Chapter N”标题，识别不到就按长度切分 */
-function parseTxtNovel(text, fileName) {
-  text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  const lines = text.split('\n');
-  const headingRe = /^\s*(?:第\s*[0-9零一二三四五六七八九十百千万两〇]{1,12}\s*[章节回卷集篇部][^\n]{0,40}|(?:序章|楔子|引子|前言|序言|尾声|后记|番外)[^\n]{0,40}|Chapter\s+[0-9IVXLC]+[^\n]{0,40}|CHAPTER\s+[0-9IVXLC]+[^\n]{0,40})\s*$/i;
-
-  const marks = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (line && line.length <= 48 && headingRe.test(line)) {
-      marks.push({ i, title: line });
-    }
-  }
-
-  let title = fileName.replace(/\.txt$/i, '').replace(/[_-]+/g, ' ').trim();
-  const chapters = [];
-
-  if (marks.length >= 1) {
-    const head = lines.slice(0, marks[0].i).join('\n').trim();
-    if (head && head.length <= 60 && !/\n\s*\n/.test(head)) title = head;
-    for (let k = 0; k < marks.length; k++) {
-      const start = marks[k].i;
-      const end = k + 1 < marks.length ? marks[k + 1].i : lines.length;
-      const body = lines.slice(start + 1, end).join('\n').trim();
-      if (!body) continue;
-      chapters.push({ title: marks[k].title, text: body });
-    }
-  }
-
-  if (!chapters.length) {
-    // 没有章节标记：按约 1.2 万字切块
-    const CHUNK = 12000;
-    let buf = [];
-    let len = 0;
-    let n = 0;
-    const flush = () => {
-      const body = buf.join('\n').trim();
-      buf = [];
-      len = 0;
-      if (!body) return;
-      n++;
-      chapters.push({ title: '第 ' + n + ' 节', text: body });
-    };
-    for (const line of lines) {
-      buf.push(line);
-      len += line.length + 1;
-      if (len >= CHUNK) flush();
-    }
-    flush();
-  }
-
-  if (!chapters.length) throw new Error('没有解析到正文，可能是空文件');
-  return { title, chapters };
 }
 
 /* ============================== 阅读 ============================== */
@@ -1015,32 +973,24 @@ function textPosAt(block, offset) {
   return last ? { node: last, offset: last.data.length } : null;
 }
 
-/** 锚点 → 当前布局下的 scrollTop；null 表示这条锚点在当前章节里用不了 */
-function anchorScrollTop(anchor) {
-  const readerEl = el.reader;
-  if (!readerEl) return null;
-  const blocks = collectBlocks();
-  if (!blocks.length) return null;
-  let bi = -1;
-  let off = 0;
+/** 用段索引 p/o 或全章字符偏移 co 定位锚点所在块与块内偏移；定位失败返回 null */
+function locateAnchorBlock(blocks, anchor) {
   if (Number.isInteger(anchor.p) && blocks[anchor.p]) {
-    bi = anchor.p;
-    off = Math.max(0, anchor.o | 0);
-  } else if (Number.isFinite(anchor.co)) {
-    // 段数对不上（解析差异）：用全章字符偏移重新定位
-    const prefix = blockPrefix(blocks);
-    for (let i = 0; i < blocks.length; i++) {
-      if (prefix[i + 1] > anchor.co) {
-        bi = i;
-        off = anchor.co - prefix[i];
-        break;
-      }
+    return { bi: anchor.p, off: Math.max(0, anchor.o | 0) };
+  }
+  if (!Number.isFinite(anchor.co)) return null;
+  // 段数对不上（解析差异）：用全章字符偏移重新定位
+  const prefix = blockPrefix(blocks);
+  for (let i = 0; i < blocks.length; i++) {
+    if (prefix[i + 1] > anchor.co) {
+      return { bi: i, off: anchor.co - prefix[i] };
     }
   }
-  if (bi < 0) return null;
-  const block = blocks[bi];
-  const textLen = block.textContent.length;
-  if (!off && anchor.r) off = Math.round(textLen * anchor.r); // 段内比例兜底
+  return null;
+}
+
+/** 测量锚点字符在块内的顶部位置；测量失败时回退到块级 top */
+function anchorTextTop(block, off, textLen) {
   let rectTop = null;
   const pos = textPosAt(block, Math.min(off, textLen));
   if (pos && pos.node.data.length) {
@@ -1054,6 +1004,22 @@ function anchorScrollTop(anchor) {
     } catch (e) { /* 落到块级兜底 */ }
   }
   if (rectTop == null) rectTop = block.getBoundingClientRect().top;
+  return rectTop;
+}
+
+/** 锚点 → 当前布局下的 scrollTop；null 表示这条锚点在当前章节里用不了 */
+function anchorScrollTop(anchor) {
+  const readerEl = el.reader;
+  if (!readerEl) return null;
+  const blocks = collectBlocks();
+  if (!blocks.length) return null;
+  const located = locateAnchorBlock(blocks, anchor);
+  if (!located) return null;
+  const block = blocks[located.bi];
+  const textLen = block.textContent.length;
+  let off = located.off;
+  if (!off && anchor.r) off = Math.round(textLen * anchor.r); // 段内比例兜底
+  const rectTop = anchorTextTop(block, off, textLen);
   const box = readerEl.getBoundingClientRect();
   const targetY = box.top + Math.max(8, readerEl.clientHeight * 0.18);
   const max = Math.max(0, readerEl.scrollHeight - readerEl.clientHeight);

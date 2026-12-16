@@ -55,6 +55,7 @@
         "js/zip.js",
         "js/epub.js",
         "js/db.js",
+        "js/txt.js",
         "js/app.js",
         "icons/icon16.png",
         "icons/icon48.png",
